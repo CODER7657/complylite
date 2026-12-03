@@ -3,39 +3,31 @@
   "version": "0.1.0",
   "private": true,
   "dependencies": {
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
+    "@ant-design/icons": "^6.3.4",
     "antd": "^6.7.2",
     "axios": "^1.21.1",
-    "recharts": "^3.11.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "react-router-dom": "^7.18.7",
-    "@ant-design/icons": "^6.3.4"
+    "recharts": "^3.11.1"
   },
   "scripts": {
-    "start": "react-scripts start",
-    "build": "react-scripts build",
-    "test": "react-scripts test",
-    "eject": "react-scripts eject"
-  },
-  "eslintConfig": {
-    "extends": [
-      "react-app"
-    ]
-  },
-  "browserslist": {
-    "production": [
-      ">0.2%",
-      "not dead",
-      "not op_mini all"
-    ],
-    "development": [
-      "last 1 chrome version",
-      "last 1 firefox version",
-      "last 1 safari version"
-    ]
+    "start": "vite",
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run"
   },
   "devDependencies": {
-    "react-scripts": "5.0.1"
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^29.1.1",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
   },
-  "proxy": "http://localhost:8000"
+  "type": "module",
+  "engines": {
+    "node": ">=20.19"
+  }
 }
