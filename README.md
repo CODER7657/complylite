@@ -108,7 +108,7 @@ runs. All data is simulated.
 
 ## Quick start
 
-Python 3.11. Nothing here needs a GPU or network except the optional model call.
+Python 3.13. Nothing here needs a GPU or network except the optional model call.
 
 ```bash
 python -m venv .venv && source .venv/bin/activate        # Windows: .venv\Scripts\activate
