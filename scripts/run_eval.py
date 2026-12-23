@@ -18,12 +18,101 @@ from sklearn.metrics import precision_recall_curve
 
 from app.surveillance import charts
 from app.surveillance.features import FEATURES
+from app.surveillance.metrics import (
+    BOOTSTRAP_SAMPLES, BOOTSTRAP_SEED, WORKLOAD_COUNTS, workload_days, workload_interval, workload_summary,
+)
 from app.surveillance.paths import DEFAULT_DATASET_DIR, REPO_ROOT, REPORTS_DIR
 from app.surveillance.pipeline import METHODS, run_evaluation
 from app.surveillance.simulator import PATTERNS
 
 LABEL = {"rules": "Rules only (fixed)", "isolation_forest": "IsolationForest", "gbm": "LightGBM",
          "rules_plus_gbm": "Rules + LightGBM"}
+REVIEW_BUDGETS = (10, 20, 26, 30, 50)
+
+
+def add_workload(rep):
+    frame = rep["_frame"]
+    holdout = frame[frame["split"] == "test"]
+    scores = rep["_scores"]["test"]
+    workload = {}
+    for budget in REVIEW_BUDGETS:
+        workload[budget] = {}
+        for method in METHODS:
+            days = workload_days(holdout, scores[method], budget, require_positive=(method == "rules"))
+            workload[budget][method] = workload_summary(days)
+            if budget == 50 and method == "gbm":
+                rep["holdout"]["workload_interval"] = {
+                    "method": method, "budget": budget, "seed": BOOTSTRAP_SEED, "samples": BOOTSTRAP_SAMPLES,
+                    "confidence_level": 0.95, **workload_interval(days),
+                }
+    rep["holdout"]["workload"] = workload
+
+
+def rate_text(rate):
+    return f"{rate:.1%}" if rate is not None else "n/a"
+
+
+def write_readme_workload(rep):
+    path = REPO_ROOT / "README.md"
+    start, end = "<!-- workload:start -->", "<!-- workload:end -->"
+    text = path.read_text(encoding="utf-8")
+    before, rest = text.split(start, 1)
+    _, after = rest.split(end, 1)
+    holdout = rep["holdout"]
+    lines = [
+        f"On {holdout['days']} holdout trading days in the simulated market, LightGBM's average day looked like this.",
+        "",
+        "| Reviews available per day | True alerts found | True alerts missed | False alarms reviewed |",
+        "|---:|---:|---:|---:|",
+    ]
+    for budget, methods in holdout["workload"].items():
+        daily = methods["gbm"]["per_day"]
+        counts = " | ".join(f"{daily[name]:.1f}" for name in WORKLOAD_COUNTS)
+        lines.append(f"| {budget} | {counts} |")
+    rules = holdout["workload"][50]["rules"]["per_day"]
+    lines.extend(["", f"With room for 50 reviews, the fixed rules found {rules['found']:.1f} true alerts",
+                  f"and sent {rules['false_alarms']:.1f} false alarms to review per day."])
+    path.write_text(before + start + "\n" + "\n".join(lines) + "\n" + end + after, encoding="utf-8")
+
+
+def workload_section(rep):
+    h = rep["holdout"]
+    lines = [
+        "### Daily review workload", "",
+        "| Budget/day | Method | True alerts found | Missed | False alarms | Precision | Recall |",
+        "|---:|---|---:|---:|---:|---:|---:|",
+    ]
+    for budget, methods in h["workload"].items():
+        for method, row in methods.items():
+            total, daily = row["total"], row["per_day"]
+            cells = [f"{total[name]} ({daily[name]:.1f})" for name in WORKLOAD_COUNTS]
+            cells += [f"{rate_text(total[name])} ({rate_text(daily[name])})" for name in ("precision", "recall")]
+            lines.append(f"| {budget} | {LABEL[method]} | " + " | ".join(cells) + " |")
+    lines.extend([
+        "",
+        f"Each cell shows the result across {h['days']} holdout days (average per day).",
+        "Tied scores keep the pipeline's row order for every method. A day with fewer eligible alerts",
+        "uses only the available alerts. The fixed rules queue includes only alerts where a rule fired.",
+        "Precision divides true alerts found by alerts reviewed. Recall divides true alerts found by all true",
+        "alerts. Pooled rates use the totals. Daily averages omit days with no reviews for precision and days",
+        "with no true alerts for recall. Those days still count in the workload totals and count averages.",
+        "Rates with no defined denominator are shown as n/a.",
+        "",
+    ])
+    interval = h["workload_interval"]
+    ranges = []
+    for name in ("precision", "recall"):
+        bounds = interval[name]
+        ranges.append(f"{name} " + (" to ".join(map(rate_text, bounds)) if bounds else "n/a"))
+    lines.extend([
+        f"At {interval['budget']} reviews per day, {LABEL[interval['method']]}'s pooled rates have 95% bootstrap",
+        f"ranges of {ranges[0]} and {ranges[1]}. The bootstrap draws {interval['samples']:,} samples of",
+        f"{h['days']} whole holdout days with replacement (seed {interval['seed']}). Samples with undefined",
+        f"rates are omitted for that rate. {h['days']} simulated days is a small sample. These ranges describe",
+        "variation across these days and do not measure uncertainty in a real market.",
+        "",
+    ])
+    return lines
 
 
 def fig_pr(rep, scores, path):
@@ -135,9 +224,11 @@ def write_md(rep, path, fig_prefix, extra=None):
     a("- Unit of review: one client trading one symbol on one day. A unit is a true alert if an injected")
     a("  manipulation touched it. Hard negatives (market makers, intraday scalpers, family accounts, news")
     a("  buyers, pump bystanders, dealer followers) are labeled 0 like everything else.")
-    a(f"- Split by trading day, never at random: train {len(rep['split']['train'])} days, validation "
-      f"{len(rep['split']['val'])} days, holdout {len(rep['split']['test'])} days "
-      f"({rep['split']['test'][0]} to {rep['split']['test'][-1]}).")
+    for key, name in (("train", "Training"), ("val", "Validation"), ("test", "Holdout")):
+        days = rep["split"][key]
+        a(f"- {name}: {len(days)} trading days ({days[0]} to {days[-1]}).")
+    a("- The pipeline splits chronologically by trading day. LightGBM and IsolationForest fit on training")
+    a("  days, including the IsolationForest preprocessing. The fixed rules require no fitting.")
     a(f"- Early stopping (best iteration {rep['model']['gbm_best_iteration']}) and the rules+model blend weight "
       f"({rep['model']['blend_weight_on_rules']}) were picked on validation days. The holdout was scored once.")
     a(f"- The analyst reviews about {k} alerts a day, so the queue metrics take the top {k} units per day.")
@@ -145,6 +236,7 @@ def write_md(rep, path, fig_prefix, extra=None):
     a(f"## Holdout results ({h['days']} days, {h['units']:,} units, {h['positive_units']} true alerts, "
       f"{h['trades']:,} trades)")
     a("")
+    lines.extend(workload_section(rep))
     a(f"| Method | PR-AUC | Precision@{k} per day | False alarms per 10k trades (same workload) | " +
       " | ".join(f"Recall: {p.replace('_', ' ')}" for p in PATTERNS) + " |")
     a("|---|---|---|---|" + "---|" * len(PATTERNS))
@@ -297,9 +389,15 @@ def main():
     ap.add_argument("--tag", default="", help="suffix for output names, e.g. 'hard'")
     ap.add_argument("--k", type=int, default=50, help="alerts the analyst reviews per day")
     ap.add_argument("--smoke", action="store_true", help="tiny CI run: no leave-one-pattern-out, no charts")
+    ap.add_argument("--update-readme", action="store_true", help="refresh the README workload summary")
     args = ap.parse_args()
 
     rep = run_evaluation(args.data, k=args.k, holdout=True, lopo=not args.smoke)
+    add_workload(rep)
+    # A repo-relative path keeps the report the same on every machine.
+    data_dir = Path(rep["dataset"]["dir"]).resolve()
+    if data_dir.is_relative_to(REPO_ROOT):
+        rep["dataset"]["dir"] = data_dir.relative_to(REPO_ROOT).as_posix()
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     sfx = f"_{args.tag}" if args.tag else ""
@@ -317,6 +415,8 @@ def main():
         if not args.tag and hard.exists():
             extra = hard_section(json.loads(hard.read_text(encoding="utf-8")), args.k)
         write_md(rep, out / f"EVAL{sfx.upper()}.md", f"figures/{pre}", extra)
+    if args.update_readme:
+        write_readme_workload(rep)
     h = rep["holdout"]
     print(json.dumps({m: {"pr_auc": h["methods"][m]["pr_auc"],
                           "p_at_k": h["methods"][m]["queue"]["precision_at_k_daily"],

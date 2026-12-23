@@ -26,6 +26,51 @@ def daily_queue_mask(df: pd.DataFrame, score: np.ndarray, k: int | None, require
     return mask.to_numpy()
 
 
+WORKLOAD_COUNTS = ("found", "missed", "false_alarms")
+BOOTSTRAP_SEED = 42
+BOOTSTRAP_SAMPLES = 10_000
+
+
+def workload_days(frame, scores, budget, require_positive=False):
+    """Count outcomes by day using the same stable ranking as the existing queue."""
+    reviewed = daily_queue_mask(frame, scores, budget, require_positive)
+    truth = frame["y"].to_numpy() == 1
+    return pd.DataFrame({
+        "found": reviewed & truth,
+        "missed": ~reviewed & truth,
+        "false_alarms": reviewed & ~truth,
+    }, index=frame.index).groupby(frame["trade_date"]).sum()
+
+
+def workload_rates(found, missed, false_alarms):
+    reviewed = found + false_alarms
+    positives = found + missed
+    return {"precision": found / reviewed if reviewed else None,
+            "recall": found / positives if positives else None}
+
+
+def workload_summary(days):
+    counts = {name: int(days[name].sum()) for name in WORKLOAD_COUNTS}
+    rates = [workload_rates(*row) for row in days.itertuples(index=False, name=None)]
+    per_day = {name: count / len(days) for name, count in counts.items()}
+    for name in ("precision", "recall"):
+        defined = [day[name] for day in rates if day[name] is not None]
+        per_day[name] = float(np.mean(defined)) if defined else None
+    return {"total": {**counts, **workload_rates(**counts)}, "per_day": per_day}
+
+
+def workload_interval(days, seed=BOOTSTRAP_SEED):
+    """Percentile intervals for pooled rates after resampling whole days."""
+    indices = np.random.default_rng(seed).integers(len(days), size=(BOOTSTRAP_SAMPLES, len(days)))
+    found, missed, false_alarms = days[list(WORKLOAD_COUNTS)].to_numpy()[indices].sum(axis=1).T
+    intervals = {}
+    for name, denominator in (("precision", found + false_alarms), ("recall", found + missed)):
+        valid = denominator > 0
+        rates = found[valid] / denominator[valid]
+        intervals[name] = np.percentile(rates, [2.5, 97.5]).tolist() if rates.size else None
+    return intervals
+
+
 def daily_queue_precision(df: pd.DataFrame, score: np.ndarray, k: int, require_positive: bool = False) -> float:
     """Mean over days of (true alerts in the day's queue) / k. Empty slots count as misses."""
     mask = daily_queue_mask(df, score, k, require_positive)
