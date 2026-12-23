@@ -13,11 +13,54 @@ broker's order book.
 - Unit of review: one client trading one symbol on one day. A unit is a true alert if an injected
   manipulation touched it. Hard negatives (market makers, intraday scalpers, family accounts, news
   buyers, pump bystanders, dealer followers) are labeled 0 like everything else.
-- Split by trading day, never at random: train 24 days, validation 6 days, holdout 10 days (2026-04-13 to 2026-04-24).
+- Training: 24 trading days (2026-03-02 to 2026-04-02).
+- Validation: 6 trading days (2026-04-03 to 2026-04-10).
+- Holdout: 10 trading days (2026-04-13 to 2026-04-24).
+- The pipeline splits chronologically by trading day. LightGBM and IsolationForest fit on training
+  days, including the IsolationForest preprocessing. The fixed rules require no fitting.
 - Early stopping (best iteration 172) and the rules+model blend weight (0.0) were picked on validation days. The holdout was scored once.
 - The analyst reviews about 50 alerts a day, so the queue metrics take the top 50 units per day.
 
 ## Holdout results (10 days, 4,339 units, 254 true alerts, 23,535 trades)
+
+### Daily review workload
+
+| Budget/day | Method | True alerts found | Missed | False alarms | Precision | Recall |
+|---:|---|---:|---:|---:|---:|---:|
+| 10 | Rules only (fixed) | 44 (4.4) | 210 (21.0) | 56 (5.6) | 44.0% (44.0%) | 17.3% (17.2%) |
+| 10 | IsolationForest | 0 (0.0) | 254 (25.4) | 100 (10.0) | 0.0% (0.0%) | 0.0% (0.0%) |
+| 10 | LightGBM | 100 (10.0) | 154 (15.4) | 0 (0.0) | 100.0% (100.0%) | 39.4% (40.3%) |
+| 10 | Rules + LightGBM | 100 (10.0) | 154 (15.4) | 0 (0.0) | 100.0% (100.0%) | 39.4% (40.3%) |
+| 20 | Rules only (fixed) | 53 (5.3) | 201 (20.1) | 147 (14.7) | 26.5% (26.5%) | 20.9% (20.4%) |
+| 20 | IsolationForest | 52 (5.2) | 202 (20.2) | 148 (14.8) | 26.0% (26.0%) | 20.5% (20.6%) |
+| 20 | LightGBM | 195 (19.5) | 59 (5.9) | 5 (0.5) | 97.5% (97.5%) | 76.8% (78.3%) |
+| 20 | Rules + LightGBM | 195 (19.5) | 59 (5.9) | 5 (0.5) | 97.5% (97.5%) | 76.8% (78.3%) |
+| 26 | Rules only (fixed) | 57 (5.7) | 197 (19.7) | 203 (20.3) | 21.9% (21.9%) | 22.4% (22.0%) |
+| 26 | IsolationForest | 76 (7.6) | 178 (17.8) | 184 (18.4) | 29.2% (29.2%) | 29.9% (30.1%) |
+| 26 | LightGBM | 227 (22.7) | 27 (2.7) | 33 (3.3) | 87.3% (87.3%) | 89.4% (90.1%) |
+| 26 | Rules + LightGBM | 227 (22.7) | 27 (2.7) | 33 (3.3) | 87.3% (87.3%) | 89.4% (90.1%) |
+| 30 | Rules only (fixed) | 60 (6.0) | 194 (19.4) | 240 (24.0) | 20.0% (20.0%) | 23.6% (23.3%) |
+| 30 | IsolationForest | 89 (8.9) | 165 (16.5) | 211 (21.1) | 29.7% (29.7%) | 35.0% (35.1%) |
+| 30 | LightGBM | 238 (23.8) | 16 (1.6) | 62 (6.2) | 79.3% (79.3%) | 93.7% (94.1%) |
+| 30 | Rules + LightGBM | 238 (23.8) | 16 (1.6) | 62 (6.2) | 79.3% (79.3%) | 93.7% (94.1%) |
+| 50 | Rules only (fixed) | 69 (6.9) | 185 (18.5) | 431 (43.1) | 13.8% (13.8%) | 27.2% (27.1%) |
+| 50 | IsolationForest | 147 (14.7) | 107 (10.7) | 353 (35.3) | 29.4% (29.4%) | 57.9% (57.9%) |
+| 50 | LightGBM | 243 (24.3) | 11 (1.1) | 257 (25.7) | 48.6% (48.6%) | 95.7% (95.9%) |
+| 50 | Rules + LightGBM | 243 (24.3) | 11 (1.1) | 257 (25.7) | 48.6% (48.6%) | 95.7% (95.9%) |
+
+Each cell shows the result across 10 holdout days (average per day).
+Tied scores keep the pipeline's row order for every method. A day with fewer eligible alerts
+uses only the available alerts. The fixed rules queue includes only alerts where a rule fired.
+Precision divides true alerts found by alerts reviewed. Recall divides true alerts found by all true
+alerts. Pooled rates use the totals. Daily averages omit days with no reviews for precision and days
+with no true alerts for recall. Those days still count in the workload totals and count averages.
+Rates with no defined denominator are shown as n/a.
+
+At 50 reviews per day, LightGBM's pooled rates have 95% bootstrap
+ranges of precision 44.2% to 53.0% and recall 92.7% to 98.3%. The bootstrap draws 10,000 samples of
+10 whole holdout days with replacement (seed 42). Samples with undefined
+rates are omitted for that rate. 10 simulated days is a small sample. These ranges describe
+variation across these days and do not measure uncertainty in a real market.
 
 | Method | PR-AUC | Precision@50 per day | False alarms per 10k trades (same workload) | Recall: wash trade | Recall: spoofing | Recall: pump and dump | Recall: front running |
 |---|---|---|---|---|---|---|---|
@@ -97,4 +140,4 @@ leans most on:
   simulator models, but real exchange data has more structure than that.
 - One seed, one split. Run `python scripts/simulate.py --seed N` and re-run this script to see the spread.
 
-Runtime: features and rules 1.6 s, training 0.5 s, whole script 6.5 s on a laptop CPU.
+Runtime: features and rules 1.5 s, training 0.6 s, whole script 6.9 s on a laptop CPU.

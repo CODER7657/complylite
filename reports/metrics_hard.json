@@ -1,6 +1,6 @@
 {
   "dataset": {
-    "dir": "data\\sim\\hard",
+    "dir": "data/sim/hard",
     "seed": 42,
     "generator_version": "1.0",
     "summary": {
@@ -557,6 +557,353 @@
         "recall_in_queue": 0.0417,
         "pr_auc_this_pattern": 0.0154
       }
+    },
+    "workload_interval": {
+      "method": "gbm",
+      "budget": 50,
+      "seed": 42,
+      "samples": 10000,
+      "confidence_level": 0.95,
+      "precision": [
+        0.442,
+        0.53
+      ],
+      "recall": [
+        0.926923076923077,
+        0.9829805265055895
+      ]
+    },
+    "workload": {
+      "10": {
+        "rules": {
+          "total": {
+            "found": 44,
+            "missed": 210,
+            "false_alarms": 56,
+            "precision": 0.44,
+            "recall": 0.1732283464566929
+          },
+          "per_day": {
+            "found": 4.4,
+            "missed": 21.0,
+            "false_alarms": 5.6,
+            "precision": 0.4400000000000001,
+            "recall": 0.17174306009388468
+          }
+        },
+        "isolation_forest": {
+          "total": {
+            "found": 0,
+            "missed": 254,
+            "false_alarms": 100,
+            "precision": 0.0,
+            "recall": 0.0
+          },
+          "per_day": {
+            "found": 0.0,
+            "missed": 25.4,
+            "false_alarms": 10.0,
+            "precision": 0.0,
+            "recall": 0.0
+          }
+        },
+        "gbm": {
+          "total": {
+            "found": 100,
+            "missed": 154,
+            "false_alarms": 0,
+            "precision": 1.0,
+            "recall": 0.3937007874015748
+          },
+          "per_day": {
+            "found": 10.0,
+            "missed": 15.4,
+            "false_alarms": 0.0,
+            "precision": 1.0,
+            "recall": 0.40345959498883033
+          }
+        },
+        "rules_plus_gbm": {
+          "total": {
+            "found": 100,
+            "missed": 154,
+            "false_alarms": 0,
+            "precision": 1.0,
+            "recall": 0.3937007874015748
+          },
+          "per_day": {
+            "found": 10.0,
+            "missed": 15.4,
+            "false_alarms": 0.0,
+            "precision": 1.0,
+            "recall": 0.40345959498883033
+          }
+        }
+      },
+      "20": {
+        "rules": {
+          "total": {
+            "found": 53,
+            "missed": 201,
+            "false_alarms": 147,
+            "precision": 0.265,
+            "recall": 0.20866141732283464
+          },
+          "per_day": {
+            "found": 5.3,
+            "missed": 20.1,
+            "false_alarms": 14.7,
+            "precision": 0.265,
+            "recall": 0.2038798122306368
+          }
+        },
+        "isolation_forest": {
+          "total": {
+            "found": 52,
+            "missed": 202,
+            "false_alarms": 148,
+            "precision": 0.26,
+            "recall": 0.2047244094488189
+          },
+          "per_day": {
+            "found": 5.2,
+            "missed": 20.2,
+            "false_alarms": 14.8,
+            "precision": 0.26,
+            "recall": 0.2056502731540213
+          }
+        },
+        "gbm": {
+          "total": {
+            "found": 195,
+            "missed": 59,
+            "false_alarms": 5,
+            "precision": 0.975,
+            "recall": 0.7677165354330708
+          },
+          "per_day": {
+            "found": 19.5,
+            "missed": 5.9,
+            "false_alarms": 0.5,
+            "precision": 0.975,
+            "recall": 0.7830730361315069
+          }
+        },
+        "rules_plus_gbm": {
+          "total": {
+            "found": 195,
+            "missed": 59,
+            "false_alarms": 5,
+            "precision": 0.975,
+            "recall": 0.7677165354330708
+          },
+          "per_day": {
+            "found": 19.5,
+            "missed": 5.9,
+            "false_alarms": 0.5,
+            "precision": 0.975,
+            "recall": 0.7830730361315069
+          }
+        }
+      },
+      "26": {
+        "rules": {
+          "total": {
+            "found": 57,
+            "missed": 197,
+            "false_alarms": 203,
+            "precision": 0.21923076923076923,
+            "recall": 0.22440944881889763
+          },
+          "per_day": {
+            "found": 5.7,
+            "missed": 19.7,
+            "false_alarms": 20.3,
+            "precision": 0.2192307692307692,
+            "recall": 0.2196125014415869
+          }
+        },
+        "isolation_forest": {
+          "total": {
+            "found": 76,
+            "missed": 178,
+            "false_alarms": 184,
+            "precision": 0.2923076923076923,
+            "recall": 0.2992125984251969
+          },
+          "per_day": {
+            "found": 7.6,
+            "missed": 17.8,
+            "false_alarms": 18.4,
+            "precision": 0.2923076923076923,
+            "recall": 0.30089662433740394
+          }
+        },
+        "gbm": {
+          "total": {
+            "found": 227,
+            "missed": 27,
+            "false_alarms": 33,
+            "precision": 0.8730769230769231,
+            "recall": 0.8937007874015748
+          },
+          "per_day": {
+            "found": 22.7,
+            "missed": 2.7,
+            "false_alarms": 3.3,
+            "precision": 0.873076923076923,
+            "recall": 0.9012893492203837
+          }
+        },
+        "rules_plus_gbm": {
+          "total": {
+            "found": 227,
+            "missed": 27,
+            "false_alarms": 33,
+            "precision": 0.8730769230769231,
+            "recall": 0.8937007874015748
+          },
+          "per_day": {
+            "found": 22.7,
+            "missed": 2.7,
+            "false_alarms": 3.3,
+            "precision": 0.873076923076923,
+            "recall": 0.9012893492203837
+          }
+        }
+      },
+      "30": {
+        "rules": {
+          "total": {
+            "found": 60,
+            "missed": 194,
+            "false_alarms": 240,
+            "precision": 0.2,
+            "recall": 0.23622047244094488
+          },
+          "per_day": {
+            "found": 6.0,
+            "missed": 19.4,
+            "false_alarms": 24.0,
+            "precision": 0.2,
+            "recall": 0.23280648137469723
+          }
+        },
+        "isolation_forest": {
+          "total": {
+            "found": 89,
+            "missed": 165,
+            "false_alarms": 211,
+            "precision": 0.2966666666666667,
+            "recall": 0.35039370078740156
+          },
+          "per_day": {
+            "found": 8.9,
+            "missed": 16.5,
+            "false_alarms": 21.1,
+            "precision": 0.2966666666666667,
+            "recall": 0.35084470585220207
+          }
+        },
+        "gbm": {
+          "total": {
+            "found": 238,
+            "missed": 16,
+            "false_alarms": 62,
+            "precision": 0.7933333333333333,
+            "recall": 0.937007874015748
+          },
+          "per_day": {
+            "found": 23.8,
+            "missed": 1.6,
+            "false_alarms": 6.2,
+            "precision": 0.7933333333333333,
+            "recall": 0.9410887962612101
+          }
+        },
+        "rules_plus_gbm": {
+          "total": {
+            "found": 238,
+            "missed": 16,
+            "false_alarms": 62,
+            "precision": 0.7933333333333333,
+            "recall": 0.937007874015748
+          },
+          "per_day": {
+            "found": 23.8,
+            "missed": 1.6,
+            "false_alarms": 6.2,
+            "precision": 0.7933333333333333,
+            "recall": 0.9410887962612101
+          }
+        }
+      },
+      "50": {
+        "rules": {
+          "total": {
+            "found": 69,
+            "missed": 185,
+            "false_alarms": 431,
+            "precision": 0.138,
+            "recall": 0.27165354330708663
+          },
+          "per_day": {
+            "found": 6.9,
+            "missed": 18.5,
+            "false_alarms": 43.1,
+            "precision": 0.138,
+            "recall": 0.2707186577651345
+          }
+        },
+        "isolation_forest": {
+          "total": {
+            "found": 147,
+            "missed": 107,
+            "false_alarms": 353,
+            "precision": 0.294,
+            "recall": 0.5787401574803149
+          },
+          "per_day": {
+            "found": 14.7,
+            "missed": 10.7,
+            "false_alarms": 35.3,
+            "precision": 0.29400000000000004,
+            "recall": 0.5794435291511754
+          }
+        },
+        "gbm": {
+          "total": {
+            "found": 243,
+            "missed": 11,
+            "false_alarms": 257,
+            "precision": 0.486,
+            "recall": 0.9566929133858267
+          },
+          "per_day": {
+            "found": 24.3,
+            "missed": 1.1,
+            "false_alarms": 25.7,
+            "precision": 0.4860000000000001,
+            "recall": 0.9586213212075283
+          }
+        },
+        "rules_plus_gbm": {
+          "total": {
+            "found": 243,
+            "missed": 11,
+            "false_alarms": 257,
+            "precision": 0.486,
+            "recall": 0.9566929133858267
+          },
+          "per_day": {
+            "found": 24.3,
+            "missed": 1.1,
+            "false_alarms": 25.7,
+            "precision": 0.4860000000000001,
+            "recall": 0.9586213212075283
+          }
+        }
+      }
     }
   },
   "feature_importance": {
@@ -662,8 +1009,8 @@
     }
   },
   "timing_seconds": {
-    "features_and_rules": 1.6,
-    "training": 0.5,
-    "total": 6.5
+    "features_and_rules": 1.5,
+    "training": 0.6,
+    "total": 6.9
   }
 }

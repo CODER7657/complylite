@@ -14,26 +14,26 @@ analyst wants two things:
 2. For each alert, a draft case note that cites the trade IDs it is about, so the analyst can check it in minutes
    instead of writing it from scratch.
 
-## One measured result
+## What fits into a review day
 
-On 10 simulated holdout trading days (4,325 client-symbol-day units, 255 true alerts, 24,648 trades), reviewing
-50 alerts a day, with every method given the same workload:
+<!-- workload:start -->
+On 10 holdout trading days in the simulated market, LightGBM's average day looked like this.
 
-| Method | PR-AUC | Precision@50 per day | False alarms per 10k trades |
-|---|---|---|---|
-| Rules only (fixed) | 0.38 | 0.21 | 161 |
-| IsolationForest | 0.26 | 0.35 | 132 |
-| LightGBM | 0.97 | 0.50 | 101 |
-| Rules + LightGBM | 0.97 | 0.50 | 101 |
-| Best possible queue | 1.00 | 0.51 | 99 |
+| Reviews available per day | True alerts found | True alerts missed | False alarms reviewed |
+|---:|---:|---:|---:|
+| 10 | 10.0 | 15.5 | 0.0 |
+| 20 | 19.8 | 5.7 | 0.2 |
+| 26 | 23.2 | 2.3 | 2.8 |
+| 30 | 24.0 | 1.5 | 6.0 |
+| 50 | 25.0 | 0.5 | 25.0 |
 
-LightGBM raises 101 false alarms per 10,000 trades where the fixed rules raise 161, and it catches all four planted
-patterns where the rules catch one. The best possible queue is 0.51 precise because the holdout averages about 26 true
-alerts a day, fewer than the 50 slots.
+With room for 50 reviews, the fixed rules found 10.4 true alerts
+and sent 39.6 false alarms to review per day.
+<!-- workload:end -->
 
 Read the limits before the headline. The features were written with these four patterns in mind, and when one pattern is
 left out of training the model's recall for it in the daily queue falls to 0.69 (wash trade), 0.08 (spoofing),
-0.04 (pump and dump) and 0.00 (front running). A harder simulator preset gives LightGBM PR-AUC 0.95. Full tables, setup
+0.04 (pump and dump) and 0.00 (front running). LightGBM's PR-AUC in the harder simulated market was 0.95. Full tables, setup
 and caveats: [reports/EVAL.md](reports/EVAL.md), [reports/EVAL_HARD.md](reports/EVAL_HARD.md) and
 [reports/EDA.md](reports/EDA.md). All three, and `reports/metrics.json`, are written by scripts in `scripts/`.
 What would change on a real order book, and how to plug one in: [docs/DATA_STORY.md](docs/DATA_STORY.md).
@@ -115,7 +115,9 @@ python -m venv .venv && source .venv/bin/activate        # Windows: .venv\Script
 pip install -r backend/requirements.txt
 
 python scripts/simulate.py                # seeded data in data/sim/default (git-ignored)
-python scripts/run_eval.py                # reports/EVAL.md, reports/metrics.json, charts, and the ranked queue
+python scripts/simulate.py --preset hard
+python scripts/run_eval.py --data data/sim/hard --tag hard
+python scripts/run_eval.py --update-readme # default report, metrics, charts, ranked queue, and README workload
 python scripts/run_eda.py                 # reports/EDA.md
 
 cd backend && PYTHONPATH=. python -m pytest app/tests -q        # offline, no API key needed
